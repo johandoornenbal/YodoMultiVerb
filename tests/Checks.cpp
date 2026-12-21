@@ -1,42 +1,41 @@
 #include "Browser.h"
 #include <iostream>
 #include <stdexcept>
-using namespace juce;
 void check(bool value,const char* why) { if(!value) throw std::runtime_error(why); }
-void set(Processor& p,String id,float v) {
+void set(Processor& p,juce::String id,float v) {
     auto* a=p.state.getParameter(id);
     a->setValueNotifyingHost(a->convertTo0to1(v));
 }
-struct Through : AudioPluginInstance {
-    Through():AudioPluginInstance(BusesProperties().withInput("In",AudioChannelSet::stereo(),true)
-                                              .withOutput("Out",AudioChannelSet::stereo(),true)) {}
+struct Through : juce::AudioPluginInstance {
+    Through():AudioPluginInstance(BusesProperties().withInput("In",juce::AudioChannelSet::stereo(),true)
+                                              .withOutput("Out",juce::AudioChannelSet::stereo(),true)) {}
     void prepareToPlay(double,int) override {}
     void releaseResources() override {}
-    void processBlock(AudioBuffer<float>&,MidiBuffer&) override {}
-    const String getName() const override { return "Through"; }
-    void fillInPluginDescription(PluginDescription&) const override {}
+    void processBlock(juce::AudioBuffer<float>&,juce::MidiBuffer&) override {}
+    const juce::String getName() const override { return "Through"; }
+    void fillInPluginDescription(juce::PluginDescription&) const override {}
     bool acceptsMidi() const override { return false; }
     bool producesMidi() const override { return false; }
     double getTailLengthSeconds() const override { return 0; }
     int getNumPrograms() override { return 1; }
     int getCurrentProgram() override { return 0; }
     void setCurrentProgram(int) override {}
-    const String getProgramName(int) override { return {}; }
-    void changeProgramName(int,const String&) override {}
+    const juce::String getProgramName(int) override { return {}; }
+    void changeProgramName(int,const juce::String&) override {}
     bool hasEditor() const override { return false; }
-    AudioProcessorEditor* createEditor() override { return nullptr; }
-    void getStateInformation(MemoryBlock&) override {}
+    juce::AudioProcessorEditor* createEditor() override { return nullptr; }
+    void getStateInformation(juce::MemoryBlock&) override {}
     void setStateInformation(const void*,int) override {}
 };
 void impulses(Processor& p) {
     for(float width:{30.f,50.f,70.f}) {
         set(p,"spread",width); set(p,"dry",0);
         for(int i=1;i<=3;++i) {
-            set(p,"r"+String(i)+"Delay",float(i)); set(p,"r"+String(i)+"Level",100);
+            set(p,"r"+juce::String(i)+"Delay",float(i)); set(p,"r"+juce::String(i)+"Level",100);
         }
         p.prepareToPlay(48000,37);
-        MidiBuffer m;
-        AudioBuffer<float> b(2,200);
+        juce::MidiBuffer m;
+        juce::AudioBuffer<float> b(2,200);
         b.clear(); b.setSample(0,0,1);
         p.processBlock(b,m);
         for(int j=0;j<200;++j) {
@@ -47,25 +46,25 @@ void impulses(Processor& p) {
         p.releaseResources();
     }
 }
-void screenshot(Component& editor,String name) {
-    Image image(Image::ARGB,editor.getWidth(),editor.getHeight(),true);
-    Graphics g(image); editor.paintEntireComponent(g,true);
-    auto stream=File::getCurrentWorkingDirectory().getChildFile(name+".png").createOutputStream();
+void screenshot(juce::Component& editor,juce::String name) {
+    juce::Image image(juce::Image::ARGB,editor.getWidth(),editor.getHeight(),true);
+    juce::Graphics g(image); editor.paintEntireComponent(g,true);
+    auto stream=juce::File::getCurrentWorkingDirectory().getChildFile(name+".png").createOutputStream();
     check(stream!=nullptr,"Preview unavailable"); stream->setPosition(0); stream->truncate();
-    check(PNGImageFormat().writeImageToStream(image,*stream),"PNG error");
+    check(juce::PNGImageFormat().writeImageToStream(image,*stream),"PNG error");
 }
 int main(int argc,char** argv) try {
-    ScopedJuceInitialiser_GUI gui;
+    juce::ScopedJuceInitialiser_GUI gui;
     Processor p;
     check(p.rack.spread->load()==50,"Default spread");
     p.prepareToPlay(48000,256);
-    AudioBuffer<float> b(2,256); MidiBuffer midi;
+    juce::AudioBuffer<float> b(2,256); juce::MidiBuffer midi;
     b.clear(); b.setSample(0,0,.4f); p.processBlock(b,midi);
     check(b.getSample(0,0)==.4f,"Empty pass-through");
-    std::unique_ptr<AudioProcessorEditor> editor(p.createEditor());
+    std::unique_ptr<juce::AudioProcessorEditor> editor(p.createEditor());
     screenshot(*editor,"ui-preview");
     auto* panel=editor->getChildComponent(0);
-    auto click=[&](String id){ dynamic_cast<TextButton&>(*panel->findChildWithID(id)).onClick(); };
+    auto click=[&](juce::String id){ dynamic_cast<juce::TextButton&>(*panel->findChildWithID(id)).onClick(); };
     click("saveA"); set(p,"spread",35); click("saveB"); click("blindCompare");
     for(auto* c:panel->getChildren()) if(c->isVisible())
         check(c->getComponentID().startsWith("blind") || c->getComponentID()=="reveal","Blind leak");
@@ -77,15 +76,15 @@ int main(int argc,char** argv) try {
         impulses(p);
         // Sweep one return at a time, keeping other channels out of the mix.
         for(int i=1;i<=3;++i) {
-            for(int j=1;j<=3;++j) set(p,"r"+String(j)+"Level",i==j?100:0);
-            auto id="r"+String(i);
+            for(int j=1;j<=3;++j) set(p,"r"+juce::String(j)+"Level",i==j?100:0);
+            auto id="r"+juce::String(i);
             set(p,id+"Delay",0);
             for(float freq:{40.f,1000.f,15000.f}) {
                 set(p,id+"HP",210); set(p,id+"LP",5000);
                 p.prepareToPlay(48000,256);
                 for(int k=0;k<40;++k) {
                     for(int j=0;j<256;++j) for(int c=0;c<2;++c)
-                        b.setSample(c,j,.4f*std::sin((k*256+j)*freq*MathConstants<float>::twoPi/48000));
+                        b.setSample(c,j,.4f*std::sin((k*256+j)*freq*juce::MathConstants<float>::twoPi/48000));
                     p.processBlock(b,midi);
                 }
                 check(freq==1000?b.getMagnitude(0,256)>.38f:b.getMagnitude(0,256)<.005f,"BiquadHiLo response");
@@ -95,7 +94,7 @@ int main(int argc,char** argv) try {
         }
         set(p,"dry",0);
         for(int i=1;i<=3;++i) {
-            set(p,"r"+String(i)+"Delay",0); set(p,"r"+String(i)+"Level",0);
+            set(p,"r"+juce::String(i)+"Delay",0); set(p,"r"+juce::String(i)+"Level",0);
         }
         set(p,"r3Level",50); p.prepareToPlay(48000,256);
         p.requestLearn();
@@ -113,19 +112,19 @@ int main(int argc,char** argv) try {
         panel=editor->getChildComponent(0);
         auto& picker=dynamic_cast<Browser&>(*panel->findChildWithID("browser"));
         for(int i=0;i<3;++i) {
-            picker.open(i,File(argv[i+1]).getParentDirectory());
+            picker.open(i,juce::File(argv[i+1]).getParentDirectory());
             if(i==0) screenshot(*editor,"browser");
-            for(auto* c:picker.getChildren()) if(auto* box=dynamic_cast<TextEditor*>(c)) {
-                box->setText(File(argv[i+1]).getFileNameWithoutExtension(),false);
+            for(auto* c:picker.getChildren()) if(auto* box=dynamic_cast<juce::TextEditor*>(c)) {
+                box->setText(juce::File(argv[i+1]).getFileNameWithoutExtension(),false);
                 box->onTextChange(); box->onReturnKey(); break;
             }
         }
         bool done=false;
         std::function<void()> tick;
         tick=[&]{
-            for(auto& slot:p.rack.slots) if(slot.loading) { Timer::callAfterDelay(30,tick); return; }
+            for(auto& slot:p.rack.slots) if(slot.loading) { juce::Timer::callAfterDelay(30,tick); return; }
             for(auto& slot:p.rack.slots) if(!slot.fx) {
-                std::cerr<<slot.status<<std::endl; MessageManager::getInstance()->stopDispatchLoop(); return;
+                std::cerr<<slot.status<<std::endl; juce::MessageManager::getInstance()->stopDispatchLoop(); return;
             }
             set(p,"r1Delay",12); set(p,"r2Delay",24); set(p,"r3Delay",36);
             set(p,"dry",65); set(p,"spread",50);
@@ -138,7 +137,7 @@ int main(int argc,char** argv) try {
                 if(step>10 && b.getMagnitude(0,256)>1e-6f) done=true;
             }
             if(std::getenv("MULTIVERB_SKIP_WINDOWS")) {
-                MessageManager::getInstance()->stopDispatchLoop();
+                juce::MessageManager::getInstance()->stopDispatchLoop();
                 return;
             }
             p.requestLearn();
@@ -157,30 +156,30 @@ int main(int argc,char** argv) try {
             click("saveA"); set(p,"spread",60); click("saveB"); click("recallA");
             screenshot(*editor,"loaded");
             for(int i=1;i<=3;++i) {
-                const auto id="r"+String(i);
-                dynamic_cast<TextButton&>(*panel->findChildWithID(id)->findChildWithID(id+"Editor")).onClick();
+                const auto id="r"+juce::String(i);
+                dynamic_cast<juce::TextButton&>(*panel->findChildWithID(id)->findChildWithID(id+"Editor")).onClick();
             }
-            Timer::callAfterDelay(500,[&]{
+            juce::Timer::callAfterDelay(500,[&]{
                 int windows=0;
-                for(int i=0;i<TopLevelWindow::getNumTopLevelWindows();++i)
-                    if(TopLevelWindow::getTopLevelWindow(i)->isVisible()) ++windows;
+                for(int i=0;i<juce::TopLevelWindow::getNumTopLevelWindows();++i)
+                    if(juce::TopLevelWindow::getTopLevelWindow(i)->isVisible()) ++windows;
                 std::cout<<windows<<" floating windows"<<std::endl;
                 done=done && windows>=3;
                 click("blindCompare");
-                for(int i=0;i<TopLevelWindow::getNumTopLevelWindows();++i)
-                    if(TopLevelWindow::getTopLevelWindow(i)->isVisible()) done=false;
-                MessageManager::getInstance()->stopDispatchLoop();
+                for(int i=0;i<juce::TopLevelWindow::getNumTopLevelWindows();++i)
+                    if(juce::TopLevelWindow::getTopLevelWindow(i)->isVisible()) done=false;
+                juce::MessageManager::getInstance()->stopDispatchLoop();
             });
         };
-        Timer::callAfterDelay(30,tick);
-        MessageManager::getInstance()->runDispatchLoop();
+        juce::Timer::callAfterDelay(30,tick);
+        juce::MessageManager::getInstance()->runDispatchLoop();
         p.releaseResources();
         check(done,"Three-reverb integration failed");
         return 0;
     }
-    auto entries=effects::discover(*p.rack.formats,File(argv[1]).getParentDirectory(),{});
+    auto entries=effects::discover(*p.rack.formats,juce::File(argv[1]).getParentDirectory(),{});
     check(!entries.empty(),"VST3 discovery failed");
-    OwnedArray<PluginDescription> types;
+    juce::OwnedArray<juce::PluginDescription> types;
     entries.front().format->findAllTypesForFile(types,argv[1]);
     check(!types.isEmpty(),"VST3 scan failed");
     for(int i=0;i<3;++i) p.install(i,*types[0]);
@@ -189,19 +188,19 @@ int main(int argc,char** argv) try {
     std::function<void()> poll;
     poll=[&]{
         auto& current=phase==0?p:copy;
-        for(auto& s:current.rack.slots) if(s.loading) { Timer::callAfterDelay(10,poll); return; }
+        for(auto& s:current.rack.slots) if(s.loading) { juce::Timer::callAfterDelay(10,poll); return; }
         for(auto& s:current.rack.slots) if(!s.fx) {
-            std::cerr<<s.status<<std::endl; phase=-1; MessageManager::getInstance()->stopDispatchLoop(); return;
+            std::cerr<<s.status<<std::endl; phase=-1; juce::MessageManager::getInstance()->stopDispatchLoop(); return;
         }
         if(phase==0) {
             p.rack.slots[0].fx->getParameters()[0]->setValueNotifyingHost(.3f);
-            MemoryBlock data; p.getStateInformation(data); phase=1;
+            juce::MemoryBlock data; p.getStateInformation(data); phase=1;
             copy.setStateInformation(data.getData(),int(data.getSize()));
-            Timer::callAfterDelay(10,poll);
-        } else { phase=2; MessageManager::getInstance()->stopDispatchLoop(); }
+            juce::Timer::callAfterDelay(10,poll);
+        } else { phase=2; juce::MessageManager::getInstance()->stopDispatchLoop(); }
     };
-    Timer::callAfterDelay(10,poll);
-    MessageManager::getInstance()->runDispatchLoop();
+    juce::Timer::callAfterDelay(10,poll);
+    juce::MessageManager::getInstance()->runDispatchLoop();
     check(phase==2,"Live plugin load/restore failed");
     auto* a=copy.rack.slots[0].fx->getParameters()[0];
     check(std::abs(a->getValue()-.3f)<.001f,"Hosted preset recall");
