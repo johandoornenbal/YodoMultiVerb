@@ -18,7 +18,7 @@ This builds and tests the wrapper, ad-hoc signs it and installs it to ~/Library/
 
 Click an empty slot or **Browse**. The [effect picker](docs/browser.png) searches names, companies, and categories using the metadata available on your machine, including REAPER tags. Filter by format and category or browse a custom VST3 folder. Double-click or press Return to load. Click a loaded name to open its own floating editor. All three windows can stay open. On macOS each editor stays above the window containing MultiVerb while you adjust the mixer. Plugins without a custom UI use JUCE's parameter editor.
 
-Set each effect to **100% wet** to avoid mixing in more dry audio. Use Dry Level for the original signal, or set it to zero on a send. With no plugins loaded, the input passes through. Each slot has a 0–500 ms predelay before the effect, return gain and mute. Muting keeps the reverb running. Leave headroom for the summed output.
+Set each effect to **100% wet** to avoid mixing in more dry audio. Use Dry Level for the original signal, or set it to zero on a send. With no plugins loaded, the input passes through. Each slot has predelay before the effect, return gain and mute. Click the outlined millisecond value, type a number such as 12.3 or 12,3 and press Return. Reverb 1 covers 0–50 ms, Reverb 2 covers 0–250 ms and Reverb 3 covers 0–500 ms in 0.1 ms steps. Older saved values above the new limits are capped. Check existing DAW automation for the first two slots because normalised automation now spans shorter ranges. Muting keeps the reverb running. Leave headroom for the summed output.
 
 | Return | Stereo placement |
 | --- | --- |

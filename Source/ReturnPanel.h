@@ -72,6 +72,9 @@ public:
         hp.setTooltip("Airwindows BiquadHiLo high-pass. Fully left disables it.");
         lp.setTooltip("Airwindows BiquadHiLo low-pass. Fully right disables it.");
         addAndMakeVisible(delay); delay.bind(p,id+"Delay");
+        delay.setTextBoxIsEditable(true);
+        delay.setColour(juce::Slider::textBoxOutlineColourId,style::gold.withAlpha(.4f));
+        delay.setTooltip("Click the value to enter 0 to "+juce::String(int(delay.getMaximum()))+" ms. Press Return to apply.");
         addAndMakeVisible(level); level.bind(p,id+"Level");
         if(i==1) { addAndMakeVisible(spread); spread.bind(p,"spread"); }
         refresh();

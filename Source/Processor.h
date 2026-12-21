@@ -35,7 +35,7 @@ public:
         auto number=[&](juce::String id,juce::String name,float lo,float hi,float def,bool ms=false) {
             auto attr=juce::AudioParameterFloatAttributes().withStringFromValueFunction([ms](float v,int){
                 return juce::String(v,1)+(ms?" ms":" %");
-            }).withValueFromStringFunction([](const juce::String& text){return text.getFloatValue();});
+            }).withValueFromStringFunction([](const juce::String& text){return text.trim().replaceCharacter(',','.').getFloatValue();});
             p.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{id,1},name,
                 juce::NormalisableRange<float>(lo,hi,.1f),def,attr));
         };
@@ -53,7 +53,8 @@ public:
                     name+(high?" High-pass":" Low-pass"),juce::NormalisableRange<float>(
                         high?20.f:3000.f,high?350.f:20000.f,1.f),off,attr));
             }
-            number(id+"Delay",name+" Predelay",0,500,0,true);
+            constexpr float maxDelayMs[]{50,250,500};
+            number(id+"Delay",name+" Predelay",0,maxDelayMs[i-1],0,true);
             number(id+"Level",name+" Return",0,100,25);
             p.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{id+"Mute",1},name+" Mute",false));
         }

@@ -81,6 +81,32 @@ int main(int argc,char** argv) try {
     std::unique_ptr<juce::AudioProcessorEditor> editor(p.createEditor());
     screenshot(*editor,"ui-preview");
     auto* panel=editor->getChildComponent(0);
+    for(int i=0;i<3;++i) {
+        const auto id="r"+juce::String(i+1);
+        auto& slider=dynamic_cast<juce::Slider&>(*panel->findChildWithID(id)->findChildWithID(id+"Delay"));
+        constexpr float maxima[]{50,250,500};
+        check(slider.getMinimum()==0 && slider.getMaximum()==maxima[i],"Predelay limits");
+        auto* label=dynamic_cast<juce::Label*>(slider.getChildComponent(0));
+        check(label && label->isEditableOnSingleClick(),"Predelay readout is not editable");
+        label->showEditor();
+        label->getCurrentTextEditor()->setText(i==1?"123,4":"12.3 ms");
+        label->hideEditor(false);
+        check(std::abs(p.rack.slots[i].delay->load()-(i==1?123.4f:12.3f))<.001f,"Typed predelay");
+        label->setText("999",juce::sendNotificationSync);
+        check(p.rack.slots[i].delay->load()==maxima[i],"Predelay clamp");
+        set(p,id+"Delay",0);
+    }
+    {
+        auto old=p.state.copyState();
+        for(int i=1;i<=3;++i)
+            old.getChildWithProperty("id","r"+juce::String(i)+"Delay").setProperty("value",175.2f,nullptr);
+        juce::MemoryBlock bytes;
+        juce::AudioProcessor::copyXmlToBinary(*old.createXml(),bytes);
+        Processor restored;
+        restored.setStateInformation(bytes.getData(),int(bytes.getSize()));
+        for(int i=0;i<3;++i)
+            check(std::abs(restored.rack.slots[i].delay->load()-(i==0?50.f:175.2f))<.001f,"Legacy predelay recall");
+    }
     auto click=[&](juce::String id){ dynamic_cast<juce::TextButton&>(*panel->findChildWithID(id)).onClick(); };
     click("saveA"); set(p,"spread",35); click("saveB"); click("blindCompare");
     for(auto* c:panel->getChildren()) if(c->isVisible())
