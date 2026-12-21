@@ -1,5 +1,6 @@
 #pragma once
 #include "Browser.h"
+#include "WindowOrder.h"
 
 class FloatingEditor final : public juce::DocumentWindow {
 public:
@@ -7,6 +8,10 @@ public:
         :DocumentWindow("Reverb "+juce::String(index+1)+"  /  "+instance->getName(),style::ink,closeButton),
          plugin(std::move(instance)) {
         setUsingNativeTitleBar(true);
+       #if !JUCE_MAC
+        // Changing the desktop peer after embedding a native editor can invalidate it.
+        setAlwaysOnTop(true);
+       #endif
         auto* editor=plugin->createEditorIfNeeded();
         if(!editor) editor=new juce::GenericAudioProcessorEditor(*plugin);
         setResizable(editor->isResizable(),false);
@@ -14,8 +19,8 @@ public:
         centreWithSize(getWidth(),getHeight());
         setTopLeftPosition(getX()+35*(index-1),getY()+30*(index-1));
     }
-    ~FloatingEditor() override { clearContentComponent(); }
-    void closeButtonPressed() override { setVisible(false); }
+    ~FloatingEditor() override { windowOrder::attach(*this,nullptr); clearContentComponent(); }
+    void closeButtonPressed() override { windowOrder::attach(*this,nullptr); setVisible(false); }
     std::shared_ptr<juce::AudioPluginInstance> plugin;
 };
 
@@ -54,7 +59,9 @@ public:
             auto fx=owner.rack.slots[index].fx;
             if(!fx) { browser.open(index); return; }
             if(!window || window->plugin!=fx) window=std::make_unique<FloatingEditor>(index,fx);
-            window->setVisible(true); window->toFront(true);
+            window->setVisible(true);
+            windowOrder::attach(*window,this);
+            window->toFront(true);
         };
         browse.onClick=[this]{browser.open(index);};
         clear.onClick=[this]{window.reset(); owner.install(index,{}); refresh();};
@@ -72,6 +79,7 @@ public:
     void refresh() {
         auto& slot=owner.rack.slots[index];
         if(window && (window->plugin!=slot.fx || owner.isBlind())) window.reset();
+        if(window && window->isVisible()) windowOrder::attach(*window,this);
         const auto text=slot.loading?juce::String("Loading..."):slot.fx?slot.description.name:
             slot.description.name.isEmpty()?juce::String("+  Choose Reverb"):"Missing: "+slot.description.name;
         name.setButtonText(text);

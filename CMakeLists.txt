@@ -24,6 +24,11 @@ juce_add_plugin(YodoMultiVerb
   COPY_PLUGIN_AFTER_BUILD FALSE VST3_CATEGORIES Fx Reverb)
 juce_generate_juce_header(YodoMultiVerb)
 target_sources(YodoMultiVerb PRIVATE Source/Plugin.cpp Source/HiLo.cpp)
+if(APPLE)
+  enable_language(OBJCXX)
+  set_target_properties(YodoMultiVerb PROPERTIES OBJCXX_STANDARD 17)
+  target_sources(YodoMultiVerb PRIVATE Source/WindowOrder.mm)
+endif()
 target_compile_definitions(YodoMultiVerb PUBLIC
   # AudioToolbox declares Point and AudioBuffer in the global namespace.
   DONT_SET_USING_JUCE_NAMESPACE=1 JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0

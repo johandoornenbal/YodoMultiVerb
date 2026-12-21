@@ -16,7 +16,7 @@ This builds and tests the wrapper, ad-hoc signs it and installs it to ~/Library/
 
 ## Using the mixer
 
-Click an empty slot or **Browse**. The [effect picker](docs/browser.png) searches names, companies, and categories using the metadata available on your machine, including REAPER tags. Filter by format and category or browse a custom VST3 folder. Double-click or press Return to load. Click a loaded name to open its own floating editor. All three windows can stay open. Plugins without a custom UI use JUCE's parameter editor.
+Click an empty slot or **Browse**. The [effect picker](docs/browser.png) searches names, companies, and categories using the metadata available on your machine, including REAPER tags. Filter by format and category or browse a custom VST3 folder. Double-click or press Return to load. Click a loaded name to open its own floating editor. All three windows can stay open. On macOS each editor stays above the window containing MultiVerb while you adjust the mixer. Plugins without a custom UI use JUCE's parameter editor.
 
 Set each effect to **100% wet** to avoid mixing in more dry audio. Use Dry Level for the original signal, or set it to zero on a send. With no plugins loaded, the input passes through. Each slot has a 0–500 ms predelay before the effect, return gain and mute. Muting keeps the reverb running. Leave headroom for the summed output.
 

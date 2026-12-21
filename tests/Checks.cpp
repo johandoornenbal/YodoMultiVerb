@@ -1,4 +1,5 @@
 #include "Browser.h"
+#include "WindowOrder.h"
 #include <iostream>
 #include <stdexcept>
 void check(bool value,const char* why) { if(!value) throw std::runtime_error(why); }
@@ -55,6 +56,22 @@ void screenshot(juce::Component& editor,juce::String name) {
 }
 int main(int argc,char** argv) try {
     juce::ScopedJuceInitialiser_GUI gui;
+   #if JUCE_MAC
+    {
+        juce::DocumentWindow host("FX chain",juce::Colours::black,0);
+        juce::DocumentWindow child("Reverb",juce::Colours::black,0);
+        juce::Component mixer;
+        host.setContentNonOwned(&mixer,false);
+        host.setBounds(100,100,400,300); child.setBounds(120,120,240,200);
+        host.setVisible(true); child.setVisible(true);
+        windowOrder::attach(child,&mixer);
+        host.toFront(true);
+        check(windowOrder::attached(child,mixer),"Reverb lost its FX window parent");
+        windowOrder::attach(child,nullptr);
+        check(!windowOrder::attached(child,mixer),"Reverb failed to detach");
+        host.clearContentComponent();
+    }
+   #endif
     Processor p;
     check(p.rack.spread->load()==50,"Default spread");
     p.prepareToPlay(48000,256);
