@@ -1,9 +1,10 @@
 #pragma once
 #include <JuceHeader.h>
 #include "HiLo.h"
+#include "DeEss.h"
 
-// Each return receives the original input. A single shared history holds up
-// to 500 ms of pre-delay plus the differential latency of the three inserts.
+// The first stereo pair in history aligns the dry signal with plugin latency.
+// The second pair feeds all three reverb predelays from the shared DeEss stage.
 struct Rack {
     struct Slot {
         std::shared_ptr<juce::AudioPluginInstance> fx;
@@ -21,6 +22,8 @@ struct Rack {
     std::array<Slot,3> slots;
     std::shared_ptr<juce::AudioPluginFormatManager> formats=std::make_shared<juce::AudioPluginFormatManager>();
     juce::AudioBuffer<float> history,send,dry;
+    DeEsser deEss;
+    std::atomic<float> *deEssIntensity=nullptr,*deEssMax=nullptr,*deEssFrequency=nullptr;
     juce::MidiBuffer midi;
     double rate=44100;
     int capacity=512,pos=0,latency=0;
@@ -36,6 +39,9 @@ struct Rack {
             slots[i].level=state.getRawParameterValue(prefix+"Level");
             slots[i].mute=state.getRawParameterValue(prefix+"Mute");
         }
+        deEssIntensity=state.getRawParameterValue("deEssIntensity");
+        deEssMax=state.getRawParameterValue("deEssMax");
+        deEssFrequency=state.getRawParameterValue("deEssFrequency");
         spread=state.getRawParameterValue("spread");
         dryLevel=state.getRawParameterValue("dry");
     }
@@ -53,7 +59,7 @@ struct Rack {
         }
         const int length=maximum+capacity+static_cast<int>(std::ceil(rate*.5))+2;
         if(history.getNumSamples()!=length) {
-            history.setSize(2,length); history.clear(); pos=0;
+            history.setSize(4,length); history.clear(); pos=0;
         }
         if(maximum!=latency) {
             for(auto& s:slots) s.previousDelay=-1;
@@ -66,7 +72,10 @@ struct Rack {
         send.setSize(2,capacity); dry.setSize(2,capacity);
         for(auto& s:slots) prepareSlot(s);
         updateLatency(host);
-        history.clear(); pos=0; prepared=true;
+        resetInput(); prepared=true;
+    }
+    void resetInput() {
+        history.clear(); pos=0; deEss=DeEsser{};
     }
     void release() {
         if(prepared) for(auto& s:slots) if(s.fx) s.fx->releaseResources();
@@ -87,12 +96,21 @@ struct Rack {
         bool any=false;
         for(auto& s:slots) any|=bool(s.fx);
         const float dryGain=any?dryLevel->load()*.01f:1.f;
+        for(int c=0;c<2;++c)
+            send.copyFrom(c,0,out,c,offset,n);
+        auto channels=send.getArrayOfWritePointers();
+        float* stereo[]{channels[0],channels[1]};
+        deEss.apply(stereo,n,rate,deEssIntensity->load(),deEssMax->load(),deEssFrequency->load());
         for(int c=0;c<2;++c) {
+            const auto* wet=send.getReadPointer(c);
+            auto* wetRing=history.getWritePointer(c+2);
             auto* in=out.getWritePointer(c,offset);
             auto* ring=history.getWritePointer(c);
             auto* original=dry.getWritePointer(c);
             for(int j=0;j<n;++j) {
-                ring[(pos+j)%length]=in[j];
+                const int index=(pos+j)%length;
+                ring[index]=in[j];
+                wetRing[index]=wet[j];
                 original[j]=ring[(pos+j+length-latency)%length];
                 in[j]=original[j]*dryGain;
             }
@@ -103,7 +121,7 @@ struct Rack {
             const float target=static_cast<float>(rate*.001*s.delay->load()+latency-s.latency);
             if(s.previousDelay<0) s.previousDelay=target;
             for(int c=0;c<2;++c) {
-                auto* ring=history.getReadPointer(c);
+                auto* ring=history.getReadPointer(c+2);
                 auto* dst=send.getWritePointer(c);
                 for(int j=0;j<n;++j) {
                     const float d=s.previousDelay+(target-s.previousDelay)*((j+1.f)/n);

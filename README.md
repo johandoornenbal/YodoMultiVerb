@@ -28,6 +28,8 @@ Set each effect to **100% wet** to avoid mixing in more dry audio. Use Dry Level
 
 The graphic shows channel positions. Spread scales the stereo difference while preserving the mid signal. A mono return stays mono. Each return has its own Airwindows BiquadHiLo after the effect. High Pass is off at 20 Hz and reaches 350 Hz. Low Pass is off at 20 kHz and reaches 3 kHz. A cutoff at or above Nyquist is bypassed. Both filters default off. Click the values to type or double-click sliders to restore defaults.
 
+Airwindows DeEss processes the shared stereo input to all three reverbs before predelay. Raise Intensity to tame sibilance in the reverb sends, use Max Reduction to cap the attenuation, and use Frequency to adjust the focus. Intensity defaults to 0%, which bypasses DeEss. The dry and Listen Original signals use the original input.
+
 ## Comparing setups
 
 Play a representative passage and click Learn Match. Finish after three seconds of audible material or let it collect 15 seconds. The fixed correction compares the full mix with the latency-aligned input and is limited to ±24 dB. Relearn after changes. Listen Original compares against the unprocessed input.

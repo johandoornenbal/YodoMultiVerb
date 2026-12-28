@@ -28,6 +28,42 @@ struct Through : juce::AudioPluginInstance {
     void getStateInformation(juce::MemoryBlock&) override {}
     void setStateInformation(const void*,int) override {}
 };
+struct InputProbe final : Through {
+    float peak=0;
+    void processBlock(juce::AudioBuffer<float>& input,juce::MidiBuffer&) override {
+        peak=std::max(peak,input.getMagnitude(0,input.getNumSamples()));
+    }
+};
+void deEssRouting() {
+    Processor p;
+    std::array<std::shared_ptr<InputProbe>,3> probes;
+    for(size_t i=0;i<probes.size();++i) {
+        probes[i]=std::make_shared<InputProbe>();
+        p.rack.slots[i].fx=probes[i];
+        set(p,"r"+juce::String(i+1)+"Level",0);
+        set(p,"r"+juce::String(i+1)+"Delay",float(i*5));
+    }
+    p.prepareToPlay(48000,37);
+    juce::AudioBuffer<float> block(2,8192);
+    juce::MidiBuffer midi;
+    for(float intensity:{0.f,100.f}) {
+        p.reset();
+        set(p,"deEssIntensity",intensity);
+        for(auto& probe:probes) probe->peak=0;
+        for(int i=0;i<block.getNumSamples();++i) {
+            // Fade in a sibilant tone so the peak measures sustained reduction.
+            const float sample=.7f*std::min(1.f,i/4096.f)*std::sin(i*juce::MathConstants<float>::halfPi);
+            block.setSample(0,i,sample);
+            block.setSample(1,i,sample);
+        }
+        const float dryPeak=block.getMagnitude(0,block.getNumSamples());
+        p.processBlock(block,midi);
+        check(block.getMagnitude(0,block.getNumSamples())==dryPeak,"DeEss affected the dry path");
+        for(const auto& probe:probes)
+            check(intensity==0?probe->peak==dryPeak:probe->peak<dryPeak*.8f,
+                "DeEss did not process the input to each reverb");
+    }
+}
 void impulses(Processor& p) {
     for(float width:{30.f,50.f,70.f}) {
         set(p,"spread",width); set(p,"dry",0);
@@ -98,12 +134,16 @@ int main(int argc,char** argv) try {
     }
     {
         auto old=p.state.copyState();
+        for(const auto* id:{"deEssIntensity","deEssMax","deEssFrequency"})
+            old.removeChild(old.getChildWithProperty("id",id),nullptr);
         for(int i=1;i<=3;++i)
             old.getChildWithProperty("id","r"+juce::String(i)+"Delay").setProperty("value",175.2f,nullptr);
         juce::MemoryBlock bytes;
         juce::AudioProcessor::copyXmlToBinary(*old.createXml(),bytes);
         Processor restored;
+        set(restored,"deEssIntensity",80);
         restored.setStateInformation(bytes.getData(),int(bytes.getSize()));
+        check(restored.rack.deEssIntensity->load()==0,"Legacy state must bypass DeEss");
         for(int i=0;i<3;++i)
             check(std::abs(restored.rack.slots[i].delay->load()-(i==0?50.f:175.2f))<.001f,"Legacy predelay recall");
     }
@@ -115,6 +155,7 @@ int main(int argc,char** argv) try {
     check(p.rack.spread->load()!=w,"Blind recall"); click("reveal");
     editor.reset(); p.releaseResources();
     if(argc==1) {
+        deEssRouting();
         for(auto& slot:p.rack.slots) slot.fx=std::make_shared<Through>();
         impulses(p);
         // Sweep one return at a time, keeping other channels out of the mix.

@@ -62,6 +62,13 @@ public:
         number("dry","Dry Level",0,100,100);
         p.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{"match",1},"Level Match",true));
         p.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{"original",1},"Original",false));
+        number("deEssIntensity","DeEss Intensity",0,100,0);
+        const auto db=juce::AudioParameterFloatAttributes()
+            .withStringFromValueFunction([](float value,int){ return juce::String(value,1)+" dB"; })
+            .withValueFromStringFunction([](const juce::String& text){ return text.getFloatValue(); });
+        p.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{"deEssMax",1},
+            "DeEss Max Reduction",juce::NormalisableRange<float>(-48.f,0.f,.1f),-24.f,db));
+        number("deEssFrequency","DeEss Frequency",0,100,50);
         return p;
     }
     void prepareToPlay(double rate,int n) override {
@@ -100,7 +107,7 @@ public:
     }
     void releaseResources() override { rack.release(); peaks[0]=0; peaks[1]=0; }
     void reset() override {
-        rack.history.clear();
+        rack.resetInput();
         for(auto& s:rack.slots) { s.filter=HiLo{}; if(s.fx) s.fx->reset(); }
     }
     bool isBusesLayoutSupported(const BusesLayout& b) const override {
@@ -307,7 +314,7 @@ private:
             }
             install(i,desc,std::move(bytes),true);
         }
-        rack.history.clear();
+        rack.resetInput();
         rack.updateLatency(*this);
         for(const auto& child:defaults) {
             const auto id=child.getProperty("id");

@@ -10,6 +10,14 @@ public:
         }
         dry.bind(p,"dry");
         addAndMakeVisible(dry);
+        deEssIntensity.bind(p,"deEssIntensity");
+        deEssMax.bind(p,"deEssMax");
+        deEssFrequency.bind(p,"deEssFrequency");
+        deEssIntensity.setTooltip("Airwindows DeEss intensity for all three reverb sends. 0% bypasses DeEss.");
+        deEssMax.setTooltip("Maximum sibilance attenuation. 0 dB bypasses DeEss.");
+        deEssFrequency.setTooltip("Adjust the Airwindows DeEss frequency focus.");
+        for(auto* slider:{&deEssIntensity,&deEssMax,&deEssFrequency})
+            addAndMakeVisible(*slider);
         reset.setButtonText("RESET MIX");
         reset.setComponentID("resetParameters");
         reset.setTooltip("Reset the mixer without unloading effects or changing their presets.");
@@ -104,6 +112,9 @@ public:
         leftMeter.setBounds(48,132,315,177);
         rightMeter.setBounds(617,132,315,177);
         dry.setBounds(382,276,216,26);
+        deEssIntensity.setBounds(256,308,148,26);
+        deEssMax.setBounds(510,308,148,26);
+        deEssFrequency.setBounds(767,308,148,26);
         for(int i=0;i<3;++i) returns[i]->setBounds(48+300*i,340,284,341);
         browser.setBounds(26,118,928,662);
         reset.setBounds(355,50,155,30);
@@ -129,6 +140,11 @@ public:
         g.setColour(gold); g.setFont(juce::FontOptions(11.f));
         g.drawText("S T E R E O   F I E L D",370,138,240,20,juce::Justification::centred);
         g.drawText("DRY LEVEL",370,255,240,20,juce::Justification::centred);
+        g.drawText("AIRWINDOWS DEESS",48,309,146,24,juce::Justification::left);
+        g.setColour(cream.withAlpha(.85f));
+        g.drawText("Intensity",204,309,50,24,juce::Justification::left);
+        g.drawText("Max Reduction",424,309,84,24,juce::Justification::left);
+        g.drawText("Frequency",700,309,65,24,juce::Justification::left);
         const float spread=processor.rack.spread->load()*.01f;
         for(int i=0;i<3;++i) {
             const float y=177.f+i*29;
@@ -228,7 +244,7 @@ private:
 
     Browser browser{processor};
     std::array<std::unique_ptr<ReturnPanel>,3> returns;
-    MixerSlider dry;
+    MixerSlider dry,deEssIntensity,deEssMax,deEssFrequency;
     juce::ComboBox sizeChoice;
     juce::TextButton reset;
     juce::TextButton learnButton{"Learn Match"},resetMatchButton{"Reset Match"},enableMatchButton{"Match ON"},originalButton{"Listen: Processed"};

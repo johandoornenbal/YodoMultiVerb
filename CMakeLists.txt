@@ -23,7 +23,7 @@ juce_add_plugin(YodoMultiVerb
   IS_MIDI_EFFECT FALSE EDITOR_WANTS_KEYBOARD_FOCUS TRUE
   COPY_PLUGIN_AFTER_BUILD FALSE VST3_CATEGORIES Fx Reverb)
 juce_generate_juce_header(YodoMultiVerb)
-target_sources(YodoMultiVerb PRIVATE Source/Plugin.cpp Source/HiLo.cpp)
+target_sources(YodoMultiVerb PRIVATE Source/Plugin.cpp Source/HiLo.cpp Source/DeEss.cpp)
 if(APPLE)
   enable_language(OBJCXX)
   set_target_properties(YodoMultiVerb PROPERTIES OBJCXX_STANDARD 17)
