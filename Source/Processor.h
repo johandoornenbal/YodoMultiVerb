@@ -69,6 +69,12 @@ public:
         p.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{"deEssMax",1},
             "DeEss Max Reduction",juce::NormalisableRange<float>(-48.f,0.f,.1f),-24.f,db));
         number("deEssFrequency","DeEss Frequency",0,100,50);
+        for(int i=1;i<=3;++i) {
+            const auto id="r"+juce::String(i), name="Reverb "+juce::String(i)+" ButterComp2 ";
+            number(id+"Comp",name+"Compression",0,100,0);
+            number(id+"CompOutput",name+"Output",0,200,100);
+            number(id+"CompMix",name+"Mix",0,100,0);
+        }
         return p;
     }
     void prepareToPlay(double rate,int n) override {
@@ -108,7 +114,7 @@ public:
     void releaseResources() override { rack.release(); peaks[0]=0; peaks[1]=0; }
     void reset() override {
         rack.resetInput();
-        for(auto& s:rack.slots) { s.filter=HiLo{}; if(s.fx) s.fx->reset(); }
+        for(auto& s:rack.slots) { s.filter=HiLo{}; s.compressor=ReturnCompressor{}; if(s.fx) s.fx->reset(); }
     }
     bool isBusesLayoutSupported(const BusesLayout& b) const override {
         return b.getMainInputChannelSet()==juce::AudioChannelSet::stereo()
@@ -139,7 +145,7 @@ public:
         s.loading=false; s.status.clear();
         if(restoring && s.fx && s.description.isDuplicateOf(desc)) {
             if(bytes.getSize()) s.fx->setStateInformation(bytes.getData(),static_cast<int>(bytes.getSize()));
-            s.fx->reset(); s.filter=HiLo{}; s.previousDelay=-1;
+            s.fx->reset(); s.filter=HiLo{}; s.compressor=ReturnCompressor{}; s.previousDelay=-1;
             return;
         }
         if(restoring || desc.name.isEmpty()) {

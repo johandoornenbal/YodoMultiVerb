@@ -27,11 +27,11 @@ public:
 struct MixerSlider : juce::Slider {
     using Attachment=juce::AudioProcessorValueTreeState::SliderAttachment;
     std::unique_ptr<Attachment> attachment;
-    void bind(Processor& p,juce::String id) {
+    void bind(Processor& p,juce::String id,int valueWidth=80,int valueHeight=24) {
         setName(p.state.getParameter(id)->getName(64));
         setComponentID(id);
         setSliderStyle(LinearHorizontal);
-        setTextBoxStyle(TextBoxRight,false,80,24);
+        setTextBoxStyle(TextBoxRight,false,valueWidth,valueHeight);
         setColour(thumbColourId,style::gold);
         setColour(trackColourId,style::gold);
         setColour(backgroundColourId,style::cream.withAlpha(.15f));
@@ -77,6 +77,14 @@ public:
         delay.setTooltip("Click the value to enter 0 to "+juce::String(int(delay.getMaximum()))+" ms. Press Return to apply.");
         addAndMakeVisible(level); level.bind(p,id+"Level");
         if(i==1) { addAndMakeVisible(spread); spread.bind(p,"spread"); }
+        compression.bind(p,id+"Comp",48,18);
+        compOutput.bind(p,id+"CompOutput",48,18);
+        compMix.bind(p,id+"CompMix",48,18);
+        compression.setTooltip("ButterComp2 compression amount.");
+        compOutput.setTooltip("ButterComp2 output gain. 100% is unity.");
+        compMix.setTooltip("Blend the compressed and uncompressed reverb return. 0% bypasses ButterComp2.");
+        for(auto* slider:{&compression,&compOutput,&compMix})
+            addAndMakeVisible(*slider);
         refresh();
     }
     void refresh() {
@@ -95,11 +103,14 @@ public:
     void resized() override {
         name.setBounds(14,46,256,38);
         browse.setBounds(14,94,100,26); mute.setBounds(120,94,70,26); clear.setBounds(196,94,74,26);
-        delay.setBounds(81,135,197,26);
-        level.setBounds(81,171,197,26);
-        spread.setBounds(81,207,197,26);
-        hp.setBounds(81,249,197,26);
-        lp.setBounds(81,285,197,26);
+        delay.setBounds(81,129,197,26);
+        level.setBounds(81,157,197,26);
+        spread.setBounds(81,185,197,26);
+        hp.setBounds(81,219,197,26);
+        lp.setBounds(81,247,197,26);
+        compression.setBounds(14,299,82,20);
+        compOutput.setBounds(101,299,82,20);
+        compMix.setBounds(188,299,82,20);
     }
     void paint(juce::Graphics& g) override {
         using namespace style;
@@ -109,22 +120,29 @@ public:
         g.drawText("Reverb "+juce::String(index+1),14,10,110,28,juce::Justification::left);
         g.setColour(gold); g.setFont(juce::FontOptions(11.f));
         g.drawText(index==0?"CENTRE":index==1?"VARIABLE":"HARD L / R",127,10,142,28,juce::Justification::right);
-        g.drawText("PREDELAY",14,135,68,26,juce::Justification::left);
-        g.drawText("RETURN",14,171,68,26,juce::Justification::left);
-        g.drawText("SPREAD",14,207,68,26,juce::Justification::left);
-        g.drawText("HIGH PASS",14,249,68,26,juce::Justification::left);
-        g.drawText("LOW PASS",14,285,68,26,juce::Justification::left);
-        g.setColour(cream.withAlpha(.15f)); g.drawHorizontalLine(241,14,270);
+        g.drawText("PREDELAY",14,129,68,26,juce::Justification::left);
+        g.drawText("RETURN",14,157,68,26,juce::Justification::left);
+        g.drawText("SPREAD",14,185,68,26,juce::Justification::left);
+        g.drawText("HIGH PASS",14,219,68,26,juce::Justification::left);
+        g.drawText("LOW PASS",14,247,68,26,juce::Justification::left);
+        g.setColour(cream.withAlpha(.15f)); g.drawHorizontalLine(214,14,270);
         if(index!=1) {
-            g.setColour(cream.withAlpha(.2f)); g.drawLine(91,220,188,220,3);
+            g.setColour(cream.withAlpha(.2f)); g.drawLine(91,198,188,198,3);
             g.setColour(gold);
-            for(float x:{index==0?139.5f:91.f,index==0?139.5f:188.f}) g.fillEllipse(x-5,215,10,10);
+            for(float x:{index==0?139.5f:91.f,index==0?139.5f:188.f}) g.fillEllipse(x-5,193,10,10);
             g.setColour(cream); g.setFont(juce::FontOptions(14.f));
-            g.drawText(index==0?"0 %":"100 %",198,207,80,26,juce::Justification::centred);
+            g.drawText(index==0?"0 %":"100 %",198,185,80,26,juce::Justification::centred);
         }
+        g.setColour(cream.withAlpha(.15f)); g.drawHorizontalLine(274,14,270);
+        g.setColour(gold); g.setFont(juce::FontOptions(10.f));
+        g.drawText("BUTTERCOMP2",14,275,256,13,juce::Justification::left);
+        g.setColour(cream);
+        g.drawText("Comp",14,288,82,13,juce::Justification::centred);
+        g.drawText("Output",101,288,82,13,juce::Justification::centred);
+        g.drawText("Mix",188,288,82,13,juce::Justification::centred);
         if(message.isNotEmpty()) {
             g.setColour(juce::Colour(0xffffb392)); g.setFont(juce::FontOptions(12.f));
-            g.drawFittedText(message,12,310,260,26,juce::Justification::centred,2);
+            g.drawFittedText(message,12,318,260,21,juce::Justification::centred,2);
         }
     }
 private:
@@ -133,7 +151,7 @@ private:
     int index;
     juce::String message;
     juce::TextButton name,browse{"Browse"},clear{"Clear"},mute{"Mute"};
-    MixerSlider delay,level,spread,hp,lp;
+    MixerSlider delay,level,spread,hp,lp,compression,compOutput,compMix;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> muteBinding;
     std::unique_ptr<FloatingEditor> window;
 };

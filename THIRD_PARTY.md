@@ -1,5 +1,7 @@
 # Third-party notices
 
+- Airwindows ButterComp2 by Chris Johnson, MIT. The [WinVST processing source](https://github.com/airwindows/airwindows/tree/2b01569fde968f0ff7cd6c8caa0cbb5bea7eff89/plugins/WinVST/ButterComp2) is bundled under third_party/airwindows. The standalone host uses per-instance noise counters and unsigned noise arithmetic.
+
 - Airwindows DeEss by Chris Johnson, MIT. The [WinVST processing source](https://github.com/airwindows/airwindows/tree/2b01569fde968f0ff7cd6c8caa0cbb5bea7eff89/plugins/WinVST/DeEss) is bundled under third_party/airwindows. The standalone host keeps noise counters per instance and uses unsigned noise arithmetic to avoid signed overflow. The filter coefficient is bounded for signals above full scale and for low sample rates.
 - Airwindows BiquadHiLo by Chris Johnson, MIT. The original [WinVST sources](https://github.com/airwindows/airwindows/tree/2b01569fde968f0ff7cd6c8caa0cbb5bea7eff89/plugins/WinVST/BiquadHiLo) and license are in third_party/airwindows. HiLo.cpp compiles the original processing functions with standalone declarations, repeatable seeds, Hz mapping and full bypass when both controls are off.
 - The editor, comparison and metering code and scripts adapt [YodoInflator](https://github.com/johandoornenbal/YodoInflator/tree/ec6c7131d8b0216d8f93f07e9da413d57899b989) and [ToTape Studio](https://github.com/johandoornenbal/tape). See third_party/tape-LICENSE and third_party/ButterComp-LICENSE. YodoInflator uses GPLv3. No Inflator signal processing is included.

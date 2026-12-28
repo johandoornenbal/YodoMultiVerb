@@ -30,6 +30,8 @@ The graphic shows channel positions. Spread scales the stereo difference while p
 
 Airwindows DeEss processes the shared stereo input to all three reverbs before predelay. Raise Intensity to tame sibilance in the reverb sends, use Max Reduction to cap the attenuation, and use Frequency to adjust the focus. Intensity defaults to 0%, which bypasses DeEss. The dry and Listen Original signals use the original input.
 
+Each return has its own Airwindows ButterComp2 after the return filters. Comp sets the compression amount, Output sets the compressor gain, and Mix blends the compressed and uncompressed return. Mix defaults to 0%, which bypasses ButterComp2.
+
 ## Comparing setups
 
 Play a representative passage and click Learn Match. Finish after three seconds of audible material or let it collect 15 seconds. The fixed correction compares the full mix with the latency-aligned input and is limited to ±24 dB. Relearn after changes. Listen Original compares against the unprocessed input.

@@ -64,6 +64,29 @@ void deEssRouting() {
                 "DeEss did not process the input to each reverb");
     }
 }
+void butterCompRouting() {
+    Processor p;
+    for(auto& slot:p.rack.slots) slot.fx=std::make_shared<Through>();
+    set(p,"dry",0);
+    juce::AudioBuffer<float> block(2,64);
+    juce::MidiBuffer midi;
+    p.prepareToPlay(48000,64);
+    for(int i=1;i<=3;++i) {
+        const auto id="r"+juce::String(i);
+        check(p.rack.slots[i-1].compMix->load()==0,"ButterComp2 default mix");
+        set(p,id+"Comp",75);
+        set(p,id+"CompOutput",0);
+        for(float mix:{0.f,50.f,100.f}) {
+            set(p,id+"CompMix",mix);
+            for(int c=0;c<2;++c)
+                std::fill_n(block.getWritePointer(c),block.getNumSamples(),.5f);
+            p.processBlock(block,midi);
+            const float expected=.375f-.125f*mix*.01f;
+            check(std::abs(block.getSample(0,63)-expected)<1e-6f,"ButterComp2 return isolation or wet blend");
+        }
+        set(p,id+"CompMix",0);
+    }
+}
 void impulses(Processor& p) {
     for(float width:{30.f,50.f,70.f}) {
         set(p,"spread",width); set(p,"dry",0);
@@ -156,6 +179,7 @@ int main(int argc,char** argv) try {
     editor.reset(); p.releaseResources();
     if(argc==1) {
         deEssRouting();
+        butterCompRouting();
         for(auto& slot:p.rack.slots) slot.fx=std::make_shared<Through>();
         impulses(p);
         // Sweep one return at a time, keeping other channels out of the mix.

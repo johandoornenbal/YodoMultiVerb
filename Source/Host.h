@@ -2,6 +2,7 @@
 #include <JuceHeader.h>
 #include "HiLo.h"
 #include "DeEss.h"
+#include "ButterComp2.h"
 
 // The first stereo pair in history aligns the dry signal with plugin latency.
 // The second pair feeds all three reverb predelays from the shared DeEss stage.
@@ -12,6 +13,8 @@ struct Rack {
         juce::MemoryBlock saved;
         juce::String status;
         HiLo filter;
+        ReturnCompressor compressor;
+        std::atomic<float> *compression=nullptr,*compOutput=nullptr,*compMix=nullptr;
         std::atomic<float> *hp=nullptr,*lp=nullptr;
         float previousDelay=-1;
         int latency=0;
@@ -38,6 +41,9 @@ struct Rack {
             slots[i].delay=state.getRawParameterValue(prefix+"Delay");
             slots[i].level=state.getRawParameterValue(prefix+"Level");
             slots[i].mute=state.getRawParameterValue(prefix+"Mute");
+            slots[i].compression=state.getRawParameterValue(prefix+"Comp");
+            slots[i].compOutput=state.getRawParameterValue(prefix+"CompOutput");
+            slots[i].compMix=state.getRawParameterValue(prefix+"CompMix");
         }
         deEssIntensity=state.getRawParameterValue("deEssIntensity");
         deEssMax=state.getRawParameterValue("deEssMax");
@@ -49,7 +55,7 @@ struct Rack {
         if(!s.fx) return;
         s.fx->setRateAndBufferSizeDetails(rate,capacity);
         s.fx->prepareToPlay(rate,capacity);
-        s.filter=HiLo{}; s.previousDelay=-1;
+        s.filter=HiLo{}; s.compressor=ReturnCompressor{}; s.previousDelay=-1;
     }
     void updateLatency(juce::AudioProcessor& host) {
         int maximum=0;
@@ -142,6 +148,7 @@ struct Rack {
             }
             float* channels[]{block.getWritePointer(0),block.getWritePointer(1)};
             s.filter.apply(channels,n,rate,s.hp->load(),s.lp->load());
+            s.compressor.apply(channels,n,rate,s.compression->load(),s.compOutput->load(),s.compMix->load());
             if(s.mute->load()>.5f) continue;
             const float width=i==0?0.f:i==1?spread->load()*.01f:1.f;
             const float gain=s.level->load()*.01f;
